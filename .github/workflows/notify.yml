@@ -1,0 +1,52 @@
+name: Sports Notifier
+
+on:
+  schedule:
+    # Executa todos os dias às 9h da manhã (horário de Brasília)
+    # 9h Brasília = 12h UTC (UTC-3)
+    - cron: '0 12 * * *'
+  
+  # Permite execução manual
+  workflow_dispatch:
+
+jobs:
+  notify-games:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 🔄 Checkout código
+        uses: actions/checkout@v4
+      
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: 📦 Instalar dependências
+        run: |
+          pip install -r requirements.txt
+      
+      - name: 🏆 Executar notificador (AI Only)
+        env:
+          # Telegram Bot
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          
+          # Tavily API (busca, avalia e estrutura jogos)
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          
+          # Configurações
+          TIMEZONE: America/Sao_Paulo
+        run: |
+          python main_scraper.py
+      
+      - name: 📊 Upload logs (em caso de erro)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: error-logs
+          path: |
+            *.log
+            screenshots/
+          retention-days: 7

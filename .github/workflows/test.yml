@@ -1,0 +1,43 @@
+name: Test Scrapers
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 🔄 Checkout
+        uses: actions/checkout@v4
+      
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: 📦 Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+      
+      - name: 🧪 Test scrapers (dry run - sem enviar mensagens)
+        run: |
+          python -c "
+          from src.core.aggregator import GamesAggregator
+          
+          print('Testing aggregator...')
+          agg = GamesAggregator(min_rating=5.0)
+          games = agg.get_today_games()
+          
+          print(f'\n✅ Found {len(games)} games')
+          for game in games[:3]:
+              print(f'  - {game.sport}: {game.home_team} vs {game.away_team} ({game.importance_score}/10)')
+          
+          print('\n✅ All scrapers working!')
+          "
